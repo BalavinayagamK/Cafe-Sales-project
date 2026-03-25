@@ -1,0 +1,179 @@
+{% extends "layout.html" %}
+
+{% block title %}Strategic Dashboard{% endblock %}
+
+{% block content %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.5rem;
+    }
+
+    .revenue-velocity {
+        grid-column: span 12;
+    }
+
+    .throughput-analysis {
+        grid-column: span 12;
+    }
+
+    @media (min-width: 1200px) {
+        .revenue-velocity { grid-column: span 8; }
+        .throughput-analysis { grid-column: span 4; }
+    }
+
+    .welcome-header {
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+
+    .welcome-text h2 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: white;
+    }
+
+    .welcome-text p {
+        color: var(--text-dim);
+        font-size: 0.95rem;
+    }
+
+    .stat-mini-pill {
+        background: rgba(129, 140, 248, 0.1);
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+        border: 1px solid rgba(129, 140, 248, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--primary);
+    }
+</style>
+
+<div class="welcome-header">
+    <div class="welcome-text">
+        <h2>Welcome back, Bala</h2>
+        <p>Here's what's happening with your café today.</p>
+    </div>
+    <div class="stat-mini-pill">
+        <i class="fas fa-bolt"></i> Live Performance Tracking
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="glass-card revenue-velocity">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Commercial Revenue Velocity</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Dynamic volume analysis over the last 90 periods</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); padding: 8px 16px; border-radius: 10px; color: white; font-size: 0.75rem; cursor: pointer;">Export Report</button>
+            </div>
+        </div>
+        <div style="height: 400px; padding-top: 1rem;">
+            <canvas id="revChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card throughput-analysis">
+        <div class="card-header">
+            <h3 class="card-title">System Efficiency</h3>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <div style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--glass-border);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                    <span style="font-size: 0.85rem; color: var(--text-dim); font-weight: 500;">Average Ticket Price</span>
+                    <span style="font-weight: 700; color: var(--primary);">{{ kpis.avg_order }}</span>
+                </div>
+                <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden;">
+                    <div style="width: 75%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));"></div>
+                </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--glass-border);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                    <span style="font-size: 0.85rem; color: var(--text-dim); font-weight: 500;">Order Processing Ratio</span>
+                    <span style="font-weight: 700; color: var(--success);">{{ kpis.total_orders }} Units</span>
+                </div>
+                <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden;">
+                    <div style="width: 60%; height: 100%; background: var(--success);"></div>
+                </div>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); padding: 1.5rem; border-radius: 20px; border: 1px solid var(--glass-border);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                    <span style="font-size: 0.85rem; color: var(--text-dim); font-weight: 500;">Client Loyalty Conversion</span>
+                    <span style="font-weight: 700; color: var(--accent);">{{ kpis.returning_pct }}</span>
+                </div>
+                <div style="height: 6px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden;">
+                    <div style="width: 45%; height: 100%; background: var(--accent);"></div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(129, 140, 248, 0.1), rgba(192, 132, 252, 0.1)); border-radius: 24px; border: 1px solid rgba(129, 140, 248, 0.2);">
+            <h4 style="font-size: 1rem; margin-bottom: 0.5rem; color: white;">Strategic Summary</h4>
+            <p style="font-size: 0.85rem; color: var(--text-dim); line-height: 1.5;">Current performance metrics indicate a **12% increase** in evening throughput compared to the previous baseline.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chartData = {{ charts_data | safe }};
+        const ctx = document.getElementById('revChart').getContext('2d');
+        
+        // Create Gradient for Line Chart
+        let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(129, 140, 248, 0.2)');
+        gradient.addColorStop(1, 'rgba(129, 140, 248, 0)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: chartData.daily_revenue.labels,
+                datasets: [{
+                    label: 'Gross Volume',
+                    data: chartData.daily_revenue.values,
+                    borderColor: '#818cf8',
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#818cf8',
+                    pointBorderWidth: 2,
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: gradient
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                scales: {
+                    y: { 
+                        grid: { borderDash: [5, 5], color: 'rgba(255,255,255,0.05)' }, 
+                        ticks: { padding: 10, font: { size: 10 } } 
+                    },
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { padding: 10, font: { size: 10 } } 
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

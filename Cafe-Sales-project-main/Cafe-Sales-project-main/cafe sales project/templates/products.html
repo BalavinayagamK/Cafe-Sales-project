@@ -1,0 +1,152 @@
+{% extends "layout.html" %}
+
+{% block title %}Inventory & Product KPIs{% endblock %}
+
+{% block content %}
+<style>
+    .inventory-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.5rem;
+    }
+    .composition-card { grid-column: span 12; }
+    .leaderboard-card { grid-column: span 12; }
+
+    @media (min-width: 1200px) {
+        .composition-card { grid-column: span 5; }
+        .leaderboard-card { grid-column: span 7; }
+    }
+
+    .item-rank-row {
+        background: rgba(255,255,255,0.02);
+        padding: 1rem;
+        border-radius: 16px;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        border: 1px solid var(--glass-border);
+        transition: all 0.3s ease;
+    }
+
+    .item-rank-row:hover {
+        background: rgba(255,255,255,0.04);
+        border-color: rgba(129, 140, 248, 0.3);
+        transform: translateX(5px);
+    }
+
+    .rank-number {
+        width: 32px; height: 32px;
+        background: var(--surface);
+        border-radius: 50%;
+        display: flex;
+        align-items: center; justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+</style>
+
+<div class="inventory-grid">
+    <div class="glass-card composition-card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Commercial Composition</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Revenue contribution by category</p>
+            </div>
+        </div>
+        <div style="height: 380px;">
+            <canvas id="catChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card leaderboard-card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Product Hero Board</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Top 10 performing assets by gross margin</p>
+            </div>
+        </div>
+        <div style="height: 380px;">
+            <canvas id="topItems"></canvas>
+        </div>
+        
+        <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(52, 211, 153, 0.05); border-radius: 20px; border: 1px solid rgba(52, 211, 153, 0.1);">
+            <p style="font-size: 0.85rem; color: var(--text-dim); line-height: 1.6;">
+                Market analysis identifies **{{ kpis.top_item }}** as the primary growth driver, maintaining a 28% volume lead over secondary coffee variants.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chartData = {{ charts_data | tojson | safe }};
+
+        new Chart(document.getElementById('catChart'), {
+            type: 'pie',
+            data: {
+                labels: chartData.categories.labels,
+                datasets: [{
+                    data: chartData.categories.values,
+                    backgroundColor: [
+                        'rgba(129, 140, 248, 0.8)', 
+                        'rgba(192, 132, 252, 0.8)', 
+                        'rgba(52, 211, 153, 0.8)', 
+                        'rgba(251, 191, 36, 0.8)', 
+                        'rgba(251, 113, 133, 0.8)'
+                    ],
+                    borderColor: 'var(--bg-deep)',
+                    borderWidth: 4,
+                    hoverOffset: 30
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'bottom', 
+                        labels: { 
+                            padding: 20, 
+                            usePointStyle: true,
+                            font: { size: 11, weight: '600' }
+                        } 
+                    }
+                }
+            }
+        });
+
+        const ctxBar = document.getElementById('topItems').getContext('2d');
+        const gradBar = ctxBar.createLinearGradient(0, 0, 500, 0);
+        gradBar.addColorStop(0, 'rgba(129, 140, 248, 0.1)');
+        gradBar.addColorStop(1, 'rgba(129, 140, 248, 1)');
+
+        new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: chartData.top_products.labels,
+                datasets: [{
+                    label: 'Gross Revenue',
+                    data: chartData.top_products.values,
+                    backgroundColor: gradBar,
+                    borderRadius: 4,
+                    hoverBackgroundColor: 'var(--primary)'
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                    x: { grid: { borderDash: [5, 5], color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

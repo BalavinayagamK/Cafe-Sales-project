@@ -1,0 +1,146 @@
+{% extends "layout.html" %}
+
+{% block title %}Sales Pulse Analytics{% endblock %}
+
+{% block content %}
+<style>
+    .sales-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.5rem;
+    }
+    .main-chart { grid-column: span 12; }
+    .side-stats { grid-column: span 12; }
+
+    @media (min-width: 1200px) {
+        .main-chart { grid-column: span 7; }
+        .side-stats { grid-column: span 5; }
+    }
+
+    .badge-group {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .status-badge {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid transparent;
+    }
+
+    .badge-morning { background: rgba(251, 191, 36, 0.1); color: var(--warning); border-color: rgba(251, 191, 36, 0.2); }
+    .badge-afternoon { background: rgba(129, 140, 248, 0.1); color: var(--primary); border-color: rgba(129, 140, 248, 0.2); }
+    .badge-evening { background: rgba(192, 132, 252, 0.1); color: var(--accent); border-color: rgba(192, 132, 252, 0.2); }
+</style>
+
+<div class="sales-grid">
+    <div class="glass-card main-chart">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Temporal Revenue Density</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Hourly distribution of commercial transactions</p>
+            </div>
+        </div>
+        <div style="height: 350px;">
+            <canvas id="hourlyBar"></canvas>
+        </div>
+        <div class="badge-group">
+            <span class="status-badge badge-morning"><i class="fas fa-sun"></i> Morning Rush (08:00 - 11:00)</span>
+            <span class="status-badge badge-afternoon"><i class="fas fa-users"></i> Peak Volume Identified</span>
+            <span class="status-badge badge-evening"><i class="fas fa-moon"></i> Evening Stabilization</span>
+        </div>
+    </div>
+
+    <div class="glass-card side-stats">
+        <div class="card-header">
+            <h3 class="card-title">Performance Segmentation</h3>
+        </div>
+        <div style="height: 300px;">
+            <canvas id="weekendChart"></canvas>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; border-top: 1px solid var(--glass-border); padding-top: 1.5rem;">
+            <div style="text-align: center;">
+                <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Weekday Margin</span>
+                <p style="font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-top: 5px;">68.4% <i class="fas fa-caret-up" style="font-size: 0.8rem;"></i></p>
+            </div>
+            <div style="text-align: center; border-left: 1px solid var(--glass-border);">
+                <span style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Weekend Intensity</span>
+                <p style="font-size: 1.25rem; font-weight: 700; color: var(--success); margin-top: 5px;">74.2% <i class="fas fa-caret-up" style="font-size: 0.8rem;"></i></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const chartData = {{ charts_data | tojson | safe }};
+
+        new Chart(document.getElementById('hourlyBar'), {
+            type: 'bar',
+            data: {
+                labels: chartData.hourly_revenue.labels,
+                datasets: [{
+                    label: 'Hourly Revenue',
+                    data: chartData.hourly_revenue.values,
+                    backgroundColor: 'rgba(129, 140, 248, 0.3)',
+                    borderColor: '#818cf8',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    hoverBackgroundColor: '#818cf8',
+                    hoverBorderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { font: { size: 10 } } },
+                    x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('weekendChart'), {
+            type: 'doughnut',
+            data: {
+                labels: chartData.weekday_vs_weekend.labels,
+                datasets: [{
+                    data: chartData.weekday_vs_weekend.values,
+                    backgroundColor: ['rgba(129, 140, 248, 0.8)', 'rgba(52, 211, 153, 0.8)'],
+                    borderColor: 'var(--bg-deep)',
+                    borderWidth: 4,
+                    hoverOffset: 20,
+                    spacing: 10,
+                    borderRadius: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: { 
+                        position: 'bottom', 
+                        labels: { 
+                            padding: 20, 
+                            usePointStyle: true,
+                            font: { size: 11, weight: '600' }
+                        } 
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

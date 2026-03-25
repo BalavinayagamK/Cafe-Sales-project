@@ -1,0 +1,211 @@
+{% extends "layout.html" %}
+
+{% block title %}AI Predictive Strategy{% endblock %}
+
+{% block content %}
+<style>
+    .insights-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 1.5rem;
+    }
+    .anomaly-card { grid-column: span 12; }
+    .ecosystem-card { grid-column: span 12; }
+    .recommendations-card { grid-column: span 12; }
+
+    @media (min-width: 1200px) {
+        .anomaly-card { grid-column: span 7; }
+        .ecosystem-card { grid-column: span 5; }
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0 12px;
+        margin-top: 1rem;
+    }
+
+    .data-table tr {
+        background: rgba(255,255,255,0.02);
+        transition: all 0.3s ease;
+    }
+
+    .data-table tr:hover {
+        background: rgba(255,255,255,0.04);
+        transform: scale(1.01);
+    }
+
+    .data-table td {
+        padding: 1.25rem 1rem;
+        font-size: 0.9rem;
+        border-top: 1px solid var(--glass-border);
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .data-table td:first-child { border-left: 1px solid var(--glass-border); border-radius: 16px 0 0 16px; }
+    .data-table td:last-child { border-right: 1px solid var(--glass-border); border-radius: 0 16px 16px 0; }
+
+    .action-pill {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: rgba(251, 113, 133, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(251, 113, 133, 0.2);
+    }
+
+    .rec-card {
+        background: rgba(255,255,255,0.02);
+        padding: 2rem;
+        border-radius: 24px;
+        border: 1px solid var(--glass-border);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .rec-card:hover {
+        border-color: rgba(129, 140, 248, 0.4);
+        transform: translateY(-5px);
+        background: rgba(129, 140, 248, 0.03);
+    }
+
+    .rec-card i {
+        font-size: 1.8rem;
+        margin-bottom: 1.5rem;
+        color: var(--primary);
+        display: block;
+    }
+
+    .rec-card p {
+        font-size: 1rem;
+        line-height: 1.6;
+        color: var(--text-main);
+    }
+
+    .card-glow {
+        position: absolute;
+        top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: radial-gradient(circle at center, var(--primary-glow) 0%, transparent 70%);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+    }
+
+    .rec-card:hover .card-glow { opacity: 1; }
+</style>
+
+<div class="insights-grid">
+    <div class="glass-card anomaly-card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title"><i class="fas fa-microchip" style="color: var(--primary); margin-right: 12px;"></i> Efficiency Anomaly Detection</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Identifying low-velocity assets requiring strategic intervention</p>
+            </div>
+        </div>
+        
+        <table class="data-table">
+            <thead>
+                <tr style="background: transparent; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim);">
+                    <th style="padding: 0 1rem;">Asset Identifier</th>
+                    <th style="padding: 0 1rem;">Volume (Current)</th>
+                    <th style="padding: 0 1rem; text-align: right;">Status Vector</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item, qty in advanced.dead_stock %}
+                <tr>
+                    <td style="font-weight: 600;">
+                        <i class="fas fa-circle" style="font-size: 8px; color: var(--danger); margin-right: 12px; vertical-align: middle;"></i>{{ item }}
+                    </td>
+                    <td>{{ qty }} Units Decelerated</td>
+                    <td style="text-align: right;">
+                        <span class="action-pill">Strategic Review Required</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="glass-card ecosystem-card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Payment Ecosystem</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">Transactional channel distribution</p>
+            </div>
+        </div>
+        <div style="height: 280px; position: relative; margin-top: 2rem;">
+            <canvas id="payDist"></canvas>
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none;">
+                 <p style="font-family: 'Outfit'; font-size: 2rem; font-weight: 800; color: white;">UPI</p>
+                 <p style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;">Dominant Flow</p>
+            </div>
+        </div>
+        <div style="margin-top: 2.5rem; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+             {% for label, val in advanced.payment_dist.items() %}
+             <div style="background: rgba(255,255,255,0.03); padding: 8px 16px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 0.8rem; display: flex; align-items: center; gap: 8px;">
+                  <div style="width: 8px; height: 8px; border-radius: 50%; background: var(--primary);"></div>
+                  <span style="font-weight: 600;">{{ label }}</span>
+             </div>
+             {% endfor %}
+        </div>
+    </div>
+
+    <div class="glass-card recommendations-card" style="margin-top: 1rem; border-top: 4px solid var(--primary);">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">High-Probability Recommendations</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim); margin-top: 4px;">AI-generated strategies for revenue optimization</p>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
+            {% for rec in advanced.recommendations %}
+            <div class="rec-card">
+                 <div class="card-glow"></div>
+                 <i class="fas fa-wand-magic-sparkles"></i>
+                 <p>{{ rec }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const data = {{ advanced.payment_dist | tojson | safe }};
+
+        new Chart(document.getElementById('payDist'), {
+            type: 'doughnut',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    data: data.values,
+                    backgroundColor: [
+                        'rgba(129, 140, 248, 0.8)', 
+                        'rgba(192, 132, 252, 0.8)', 
+                        'rgba(251, 191, 36, 0.8)'
+                    ],
+                    borderColor: 'var(--bg-deep)',
+                    borderWidth: 3,
+                    borderRadius: 15,
+                    spacing: 5,
+                    hoverOffset: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '82%',
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
